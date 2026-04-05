@@ -1,0 +1,12 @@
+{
+  "name": "quiz3",
+  "version": "1.0.0",
+  "description": "",
+  "main": "Quiz3_Sanbercode.cy.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
