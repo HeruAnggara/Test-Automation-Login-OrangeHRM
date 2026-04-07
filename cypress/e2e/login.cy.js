@@ -1,108 +1,84 @@
-describe('OrangeHRM Login Feature Automation', () => {
-  // Base URL dari OrangeHRM Demo
-  const baseUrl = 'https://opensource-demo.orangehrmlive.com/web/index.php/auth/login';
+import loginPage from '../support/pages/LoginPage';
 
-  // Kumpulan Selector untuk menjaga kerapihan dan kemudahan pemeliharaan kode (Page Object Pattern approach)
-  const selectors = {
-    usernameInput: 'input[name="username"]',
-    passwordInput: 'input[name="password"]',
-    loginButton: 'button[type="submit"]',
-    errorMessage: '.oxd-alert-content-text',
-    requiredMessage: '.oxd-input-group__message',
-    forgotPasswordLink: '.orangehrm-login-forgot > .oxd-text',
-    dashboardHeader: '.oxd-topbar-header-breadcrumb > .oxd-text'
-  };
+describe('OrangeHRM Login Feature Automation - POM Approach', () => {
+  let testData;
+
+  // Memuat data dari file fixtures sebelum semua test dijalankan
+  before(() => {
+    cy.fixture('loginData').then((data) => {
+      testData = data;
+    });
+  });
 
   beforeEach(() => {
-    // Menjalankan kondisi pra-syarat: Berada di halaman login sebelum tiap test case
-    cy.visit(baseUrl);
+    // Memanggil method visit dari LoginPage sebelum tiap test case
+    loginPage.visit();
   });
 
-  // TC_001: Login sukses dengan Admin
   it('TC_001 - Harus berhasil login dengan data valid (Positive)', () => {
-    cy.get(selectors.usernameInput).type('Admin');
-    cy.get(selectors.passwordInput).type('admin123');
-    cy.get(selectors.loginButton).click();
+    loginPage.login(testData.validUser.username, testData.validUser.password);
 
-    // Validasi: Berhasil masuk ke Dashboard
+    // Validasi Dashboard
     cy.url().should('include', '/dashboard');
-    cy.get(selectors.dashboardHeader).should('contain', 'Dashboard');
+    loginPage.elements.dashboardHeader().should('contain', 'Dashboard');
   });
 
-  // TC_002: Login gagal (Wrong Password)
   it('TC_002 - Harus gagal login dengan password salah (Negative)', () => {
-    cy.get(selectors.usernameInput).type('Admin');
-    cy.get(selectors.passwordInput).type('salah123');
-    cy.get(selectors.loginButton).click();
+    loginPage.login(testData.invalidPassword.username, testData.invalidPassword.password);
 
-    // Validasi: Muncul pesan "Invalid credentials"
-    cy.get(selectors.errorMessage).should('contain', 'Invalid credentials');
+    // Validasi Error Message
+    loginPage.elements.errorMessage().should('contain', testData.messages.invalidCredentials);
   });
 
-  // TC_003: Login gagal (Wrong Username)
   it('TC_003 - Harus gagal login dengan username salah (Negative)', () => {
-    cy.get(selectors.usernameInput).type('BukanAdmin');
-    cy.get(selectors.passwordInput).type('admin123');
-    cy.get(selectors.loginButton).click();
+    loginPage.login(testData.invalidUsername.username, testData.invalidUsername.password);
 
-    // Validasi: Muncul pesan "Invalid credentials"
-    cy.get(selectors.errorMessage).should('contain', 'Invalid credentials');
+    // Validasi Error Message
+    loginPage.elements.errorMessage().should('contain', testData.messages.invalidCredentials);
   });
 
-  // TC_004: Field kosong (Empty Fields)
   it('TC_004 - Harus memunculkan pesan error saat field dikosongkan (Negative)', () => {
-    // Langsung klik login tanpa mengisi field
-    cy.get(selectors.loginButton).click();
+    // Langsung klik tanpa input data
+    loginPage.clickLogin();
 
-    // Validasi: Muncul pesan "Required" di bawah field
-    cy.get(selectors.requiredMessage).should('have.length', 2).and('contain', 'Required');
+    // Validasi Required Message
+    loginPage.elements.requiredMessage()
+      .should('have.length', 2)
+      .and('contain', testData.messages.required);
   });
 
-  // TC_005: Akses Reset Password
-  it('TC_005 - Harus mengarahkan ke halaman Reset Password saat klik Lupa Password (Positive)', () => {
-    cy.get(selectors.forgotPasswordLink).click();
+  it('TC_005 - Mengarahkan ke halaman Reset Password saat klik Lupa Password (Positive)', () => {
+    loginPage.clickForgotPassword();
 
-    // Validasi: Diarahkan ke halaman Reset Password
+    // Validasi URL
     cy.url().should('include', '/auth/requestPasswordResetCode');
   });
 
-  // TC_006: Password dengan huruf besar (Case Sensitive)
   it('TC_006 - Harus gagal login karena password Case Sensitive (Negative)', () => {
-    cy.get(selectors.usernameInput).type('Admin');
-    cy.get(selectors.passwordInput).type('ADMIN123'); // Password uppercase
-    cy.get(selectors.loginButton).click();
+    loginPage.login(testData.caseSensitiveUser.username, testData.caseSensitiveUser.password);
 
-    // Validasi: Muncul pesan "Invalid credentials"
-    cy.get(selectors.errorMessage).should('contain', 'Invalid credentials');
+    // Validasi Error Message
+    loginPage.elements.errorMessage().should('contain', testData.messages.invalidCredentials);
   });
 
-  // TC_007: Keamanan Input (Masking Password)
   it('TC_007 - Karakter pada field password harus disamarkan (UI/UX)', () => {
-    cy.get(selectors.passwordInput).type('admin123');
+    loginPage.inputPassword(testData.validUser.password);
 
-    // Validasi: Memiliki atribut type="password" agar input menjadi dot/asterisk
-    cy.get(selectors.passwordInput).should('have.attr', 'type', 'password');
+    // Validasi masking (atribut type)
+    loginPage.elements.passwordInput().should('have.attr', 'type', 'password');
   });
 
-  // TC_008: Login dengan Username huruf kecil semua
-  // *Catatan: Berdasarkan laporan actual result di excel, sistem ternyata memperbolehkan huruf kecil.
-  // Oleh karena itu, agar test automation mendapat status "Passed", validasinya disesuaikan dengan actual behavior.
   it('TC_008 - Username bersifat Case Insensitive, harus bisa login (Positive/Edge Case)', () => {
-    cy.get(selectors.usernameInput).type('admin'); // Username lowercase
-    cy.get(selectors.passwordInput).type('admin123');
-    cy.get(selectors.loginButton).click();
+    loginPage.login(testData.caseInsensitiveUser.username, testData.caseInsensitiveUser.password);
 
-    // Validasi: Berhasil masuk ke Dashboard karena sistem tidak strict pada username
+    // Validasi Dashboard (Sesuai dengan actual result sistem)
     cy.url().should('include', '/dashboard');
   });
 
-  // TC_009: SQL Injection Check
   it('TC_009 - Harus menolak input karakter ilegal SQL Injection (Security)', () => {
-    cy.get(selectors.usernameInput).type("' OR 1=1 --");
-    cy.get(selectors.passwordInput).type('admin123');
-    cy.get(selectors.loginButton).click();
+    loginPage.login(testData.sqlInjectionUser.username, testData.sqlInjectionUser.password);
 
-    // Validasi: Ditolak dan memunculkan "Invalid credentials"
-    cy.get(selectors.errorMessage).should('contain', 'Invalid credentials');
+    // Validasi Error Message
+    loginPage.elements.errorMessage().should('contain', testData.messages.invalidCredentials);
   });
 });

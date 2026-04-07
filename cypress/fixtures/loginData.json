@@ -1,0 +1,30 @@
+{
+  "validUser": {
+    "username": "Admin",
+    "password": "admin123"
+  },
+  "invalidPassword": {
+    "username": "Admin",
+    "password": "salah123"
+  },
+  "invalidUsername": {
+    "username": "BukanAdmin",
+    "password": "admin123"
+  },
+  "caseSensitiveUser": {
+    "username": "Admin",
+    "password": "ADMIN123"
+  },
+  "caseInsensitiveUser": {
+    "username": "admin",
+    "password": "admin123"
+  },
+  "sqlInjectionUser": {
+    "username": "' OR 1=1 --",
+    "password": "admin123"
+  },
+  "messages": {
+    "invalidCredentials": "Invalid credentials",
+    "required": "Required"
+  }
+}
